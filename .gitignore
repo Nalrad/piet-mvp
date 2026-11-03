@@ -18,3 +18,7 @@ __pycache__/
 .idea/
 *.swp
 *.swo
+
+# Dados gerados em runtime (áudio e banco de dados)
+backend/storage/audio/*.wav
+backend/storage/*.db
