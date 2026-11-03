@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PIET - Personal Interactive English Teacher</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #0f172a;
+            --bg-card: #1e293b;
+            --bg-chat: #090d16;
+            --border-color: rgba(255, 255, 255, 0.08);
+            --primary: #38bdf8;
+            --primary-hover: #0ea5e9;
+            --primary-glow: rgba(56, 189, 248, 0.25);
+            --piet-color: #34d399;
+            --user-color: #60a5fa;
+            --sys-color: #94a3b8;
+            --accent-warn: #fbbf24;
+            --accent-danger: #f87171;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --card-glow: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 16px;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 680px;
+            background: var(--bg-card);
+            border-radius: 20px;
+            box-shadow: var(--card-glow);
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            height: 94vh;
+            max-height: 880px;
+        }
+
+        /* Top Header */
+        header {
+            padding: 16px 20px;
+            background: rgba(30, 41, 59, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .brand-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .avatar-piet {
+            width: 44px;
+            height: 44px;
+            background: linear-gradient(135deg, #10b981, #06b6d4);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 700;
+            color: white;
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
+        }
+
+        .brand-text h1 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            background: linear-gradient(90deg, #38bdf8, #34d399);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .brand-text p {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #10b981;
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 8px #10b981;
+        }
+
+        .header-actions button {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 6px 12px;
+            font-size: 0.8rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .header-actions button:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Status Bar / Teacher indicator */
+        .status-bar {
+            padding: 6px 18px;
+            font-size: 0.75rem;
+            background: rgba(15, 23, 42, 0.6);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: var(--text-muted);
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        /* Chat Area */
+        #chat-box {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: var(--bg-chat);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            scroll-behavior: smooth;
+        }
+
+        #chat-box::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        #chat-box::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 3px;
+        }
+
+        .msg-bubble {
+            max-width: 85%;
+            padding: 12px 16px;
+            border-radius: 16px;
+            line-height: 1.5;
+            font-size: 0.95rem;
+            position: relative;
+            animation: fadeIn 0.25s ease-out;
+            word-break: break-word;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .msg-user {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: #ffffff;
+            border-bottom-right-radius: 4px;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+        }
+
+        .msg-piet {
+            align-self: flex-start;
+            background: #1e293b;
+            color: #f1f5f9;
+            border-bottom-left-radius: 4px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .msg-sys {
+            align-self: center;
+            background: rgba(148, 163, 184, 0.1);
+            color: var(--sys-color);
+            border-radius: 999px;
+            padding: 6px 14px;
+            font-size: 0.8rem;
+            font-style: italic;
+            border: 1px dashed rgba(148, 163, 184, 0.2);
+        }
+
+        .sender-tag {
+            font-size: 0.75rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .user { color: #bfdbfe; }
+        .piet { color: #6ee7b7; }
+        .sys { color: var(--sys-color); }
+
+        /* Tradução de suporte pedagógico (RF10) */
+        .msg-translation {
+            margin-top: 8px;
+            padding-top: 6px;
+            border-top: 1px dashed rgba(255, 255, 255, 0.1);
+            font-size: 0.84rem;
+            color: #94a3b8;
+            font-style: italic;
+            line-height: 1.4;
+        }
+
+        .msg-translation::before {
+            content: "Tradução: ";
+            font-weight: 600;
+            color: #64748b;
+            font-style: normal;
+        }
+
+        /* Timer / Silence Intervention Menu (RN03, RN04, RF04) */
+        #intervention-menu {
+            display: none;
+            margin: 10px 16px;
+            padding: 14px 18px;
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.15), rgba(217, 119, 6, 0.08));
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            border-radius: 14px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.15);
+            animation: pulseBanner 2s infinite ease-in-out;
+        }
+
+        @keyframes pulseBanner {
+            0%, 100% { border-color: rgba(245, 158, 11, 0.4); }
+            50% { border-color: rgba(245, 158, 11, 0.8); }
+        }
+
+        .intervention-text {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .intervention-text strong {
+            font-size: 0.88rem;
+            color: #fde68a;
+        }
+
+        .intervention-text span {
+            font-size: 0.78rem;
+            color: #d1d5db;
+        }
+
+        .intervention-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        #intervention-menu button {
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .thinking-btn {
+            background: #d97706 !important;
+            color: #ffffff !important;
+        }
+
+        .thinking-btn:hover {
+            background: #b45309 !important;
+            transform: translateY(-1px);
+        }
+
+        #intervention-menu button.help-btn {
+            background: #10b981 !important;
+            color: #ffffff !important;
+        }
+
+        #intervention-menu button.help-btn:hover {
+            background: #059669 !important;
+            transform: translateY(-1px);
+        }
+
+        /* Pedagogical Scaffolding Container (Andaime Pedagógico - RF06, RF07, RF08, RN05, RN06) */
+        .help-container {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.95)) !important;
+            border: 1px solid rgba(56, 189, 248, 0.3) !important;
+            border-radius: 16px !important;
+            padding: 16px !important;
+            margin-top: 10px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+        }
+
+        .help-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+            color: #38bdf8;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .suggestion-box {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+            transition: all 0.2s ease;
+        }
+
+        .suggestion-box:hover {
+            background: rgba(255, 255, 255, 0.07);
+            border-color: rgba(56, 189, 248, 0.4);
+            transform: translateX(2px);
+        }
+
+        .suggestion-box .phrase-en {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #f8fafc;
+            margin-bottom: 4px;
+        }
+
+        .suggestion-box .phrase-pt {
+            font-size: 0.82rem;
+            color: #94a3b8;
+            font-style: italic;
+            margin-bottom: 10px;
+        }
+
+        .suggestion-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .suggestion-actions button {
+            padding: 6px 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .listen-btn {
+            background: rgba(2, 132, 199, 0.2) !important;
+            color: #38bdf8 !important;
+            border: 1px solid rgba(56, 189, 248, 0.4) !important;
+        }
+
+        .listen-btn:hover {
+            background: rgba(2, 132, 199, 0.4) !important;
+        }
+
+        .choose-btn {
+            background: #10b981 !important;
+            color: white !important;
+        }
+
+        .choose-btn:hover {
+            background: #059669 !important;
+        }
+
+        /* Bottom Controls / Voice & Text Input */
+        .controls-area {
+            padding: 14px 18px;
+            background: rgba(30, 41, 59, 0.85);
+            backdrop-filter: blur(12px);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .input-wrapper {
+            flex: 1;
+            position: relative;
+        }
+
+        #user-input {
+            width: 100%;
+            padding: 12px 16px;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            color: #ffffff;
+            font-size: 0.92rem;
+            font-family: inherit;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        #user-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-glow);
+        }
+
+        .send-btn {
+            padding: 12px 18px;
+            background: var(--primary);
+            color: #0f172a;
+            font-weight: 600;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+        }
+
+        .send-btn:hover {
+            background: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+
+        #mic-btn {
+            padding: 12px 18px;
+            background: rgba(255, 255, 255, 0.08);
+            color: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        #mic-btn:hover {
+            background: rgba(255, 255, 255, 0.14);
+        }
+
+        #mic-btn.recording {
+            background: #dc2626 !important;
+            color: white !important;
+            border-color: #ef4444 !important;
+            animation: pulseRecord 1.2s infinite;
+        }
+
+        @keyframes pulseRecord {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.6); }
+            50% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
+        }
+
+        /* Modal Perfil Pedagógico (Memória Pedagógica do Aluno) */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(4px);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            width: 100%;
+            max-width: 500px;
+            max-height: 80vh;
+            overflow-y: auto;
+            padding: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 12px;
+        }
+
+        .modal-header h3 {
+            font-size: 1.1rem;
+            color: #38bdf8;
+        }
+
+        .close-modal-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.04);
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+        }
+
+        .stat-card .label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .stat-card .value {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #f8fafc;
+            margin-top: 4px;
+        }
+
+        .summary-box {
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            color: #cbd5e1;
+            white-space: pre-wrap;
+        }
+
+        /* Responsividade Mobile (RNF03 e RNF06) */
+        @media (max-width: 600px) {
+            body {
+                padding: 0;
+            }
+            .app-container {
+                height: 100vh;
+                max-height: 100vh;
+                border-radius: 0;
+                border: none;
+            }
+            .controls-area {
+                padding: 10px 12px;
+                gap: 6px;
+            }
+            #user-input {
+                padding: 10px 12px;
+                font-size: 0.88rem;
+            }
+            .send-btn, #mic-btn {
+                padding: 10px 12px;
+                font-size: 0.82rem;
+            }
+            #intervention-menu {
+                flex-direction: column;
+                align-items: stretch;
+                text-align: center;
+            }
+            .intervention-buttons {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header>
+            <div class="brand-info">
+                <div class="avatar-piet">P</div>
+                <div class="brand-text">
+                    <h1>PIET</h1>
+                    <p><span class="status-dot"></span> Personal Interactive English Teacher</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button onclick="openMemoryModal()" title="Ver Perfil Pedagógico">Memória Pedagógica</button>
+            </div>
+        </header>
+
+        <!-- Status Bar -->
+        <div class="status-bar">
+            <span id="teacher-status"><span class="status-badge">Sessão Ativa</span> Conversa Livre e Natural</span>
+            <span id="session-display" style="font-size: 0.7rem; opacity: 0.6;">Offline First • CPU</span>
+        </div>
+
+        <!-- Chat Box -->
+        <div id="chat-box"></div>
+        
+        <!-- Intervention Menu (Paciência Artificial - RN03, RN04, RF04) -->
+        <div id="intervention-menu">
+            <div class="intervention-text">
+                <strong>Você está em silêncio</strong>
+                <span>Seu professor está aguardando você. O que deseja fazer?</span>
+            </div>
+            <div class="intervention-buttons">
+                <button class="thinking-btn" onclick="handleThinking()">1. Estou pensando (+10s)</button>
+                <button class="help-btn" onclick="handleHelp()">2. Preciso de ajuda</button>
+            </div>
+        </div>
+
+        <!-- Controls Area -->
+        <div class="controls-area">
+            <div class="input-wrapper">
+                <input type="text" id="user-input" placeholder="Responda em inglês ou use a gravação de voz..." autocomplete="off" />
+            </div>
+            <button class="send-btn" onclick="sendMessageFromInput()">Enviar</button>
+            <button id="mic-btn" onclick="toggleMic()">Falar</button>
+        </div>
+    </div>
+
+    <!-- Modal Memória Pedagógica -->
+    <div id="memory-modal" class="modal-overlay">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Memória Pedagógica (Perfil Evolutivo)</h3>
+                <button class="close-modal-btn" onclick="closeMemoryModal()">&times;</button>
+            </div>
+            <div class="stat-grid">
+                <div class="stat-card">
+                    <div class="label">Nível de Autonomia</div>
+                    <div class="value" id="modal-autonomy-level">Carregando...</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">Score de Autonomia</div>
+                    <div class="value" id="modal-autonomy-score">-</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">Interações / Eventos</div>
+                    <div class="value" id="modal-total-events">-</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">Pedidos de Ajuda</div>
+                    <div class="value" id="modal-help-count">-</div>
+                </div>
+            </div>
+            <div style="font-size: 0.8rem; font-weight: 600; color: #94a3b8; margin-bottom: 6px;">Resumo Pedagógico da IA:</div>
+            <div class="summary-box" id="modal-summary-content">Carregando contexto...</div>
+        </div>
+    </div>
+
+    <script>
+        const chatBox = document.getElementById('chat-box');
+        const userInput = document.getElementById('user-input');
+        const micBtn = document.getElementById('mic-btn');
+        const interventionMenu = document.getElementById('intervention-menu');
+        const teacherStatus = document.getElementById('teacher-status');
+        
+        let chatHistory = [];
+        
+        // Session ID persistente no navegador
+        let sessionId = localStorage.getItem('piet_session_id');
+        if (!sessionId) {
+            sessionId = 'session-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+            localStorage.setItem('piet_session_id', sessionId);
+        }
+        
+        let mediaRecorder;
+        let audioChunks = [];
+        let silenceTimer;
+        let currentAudio = null;
+
+        // Sanitizador rigoroso para garantir ZERO emojis nos diálogos
+        function sanitizeNoEmojis(text) {
+            if (!text) return "";
+            return text.replace(/[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u{1F700}-\u{1F77F}\u{1F780}-\u{1F7FF}\u{1F800}-\u{1F8FF}\u{1F900}-\u{1F9FF}\u{1FA00}-\u{1FA6F}\u{1FA70}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{FE00}-\u{FE0F}\u{1F1E6}-\u{1F1FF}]/gu, '').trim();
+        }
+
+        function setStatus(text, badgeText = "Sessão Ativa") {
+            if (teacherStatus) {
+                teacherStatus.innerHTML = `<span class="status-badge">${badgeText}</span> ${text}`;
+            }
+        }
+
+        // Renderiza mensagem no diálogo com suporte opcional a tradução pedagógica de apoio (RF10)
+        function addMessage(sender, text, cssClass, translation = "") {
+            const cleanText = sanitizeNoEmojis(text);
+            const cleanTranslation = sanitizeNoEmojis(translation);
+            
+            const bubble = document.createElement('div');
+            let bubbleClass = 'msg-bubble msg-sys';
+            if (cssClass === 'user') bubbleClass = 'msg-bubble msg-user';
+            else if (cssClass === 'piet') bubbleClass = 'msg-bubble msg-piet';
+            
+            bubble.className = bubbleClass;
+            
+            const senderTag = document.createElement('div');
+            senderTag.className = `sender-tag ${cssClass}`;
+            senderTag.textContent = sender;
+            
+            const textContent = document.createElement('div');
+            textContent.textContent = cleanText;
+            
+            bubble.appendChild(senderTag);
+            bubble.appendChild(textContent);
+
+            // Exibe a tradução em português de forma indissociável e sutil abaixo da fala do PIET (RF10)
+            if (cssClass === 'piet' && cleanTranslation && cleanTranslation !== cleanText) {
+                const transDiv = document.createElement('div');
+                transDiv.className = 'msg-translation';
+                transDiv.textContent = cleanTranslation;
+                bubble.appendChild(transDiv);
+            }
+
+            chatBox.appendChild(bubble);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function clearSilenceTimer() {
+            if (silenceTimer) {
+                clearTimeout(silenceTimer);
+                silenceTimer = null;
+            }
+            interventionMenu.style.display = 'none';
+        }
+
+        // RN03: Janela de Inatividade (Gatilho exato de 5 Segundos após conclusão do áudio da IA)
+        function startSilenceTimer() {
+            clearSilenceTimer();
+            setStatus("Aguardando sua resposta...", "Ouvindo");
+            silenceTimer = setTimeout(() => {
+                setStatus("Pausa identificada", "Silêncio");
+                interventionMenu.style.display = 'flex';
+                // Registra evento de silêncio para cálculo da métrica de autonomia
+                fetch('/api/memory/event', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        session_id: sessionId, 
+                        event_type: 'silence_detected', 
+                        content: '5s inatividade do aluno' 
+                    })
+                }).catch(() => {});
+            }, 5000);
+        }
+
+        // RN04: Limite da Extensão de Tempo (10 segundos). Se expirar, aciona automaticamente o menu de ajuda.
+        function handleThinking() {
+            clearSilenceTimer();
+            addMessage('Sistema', 'Tome seu tempo. O PIET aguardará pacientemente mais 10 segundos.', 'sys');
+            setStatus("Aluno pensando (+10s)", "Pensando");
+            
+            fetch('/api/memory/event', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    session_id: sessionId, 
+                    event_type: 'silence_thinking', 
+                    content: 'Aluno pediu 10s para formular pensamento' 
+                })
+            }).catch(() => {});
+
+            silenceTimer = setTimeout(() => {
+                // RN04 / UC03: Ao estourar a extensão de 10s, aciona automaticamente o suporte pedagógico
+                addMessage('Sistema', 'Tempo de extensão concluído. Acionando sugestões de apoio do professor...', 'sys');
+                handleHelp();
+            }, 10000);
+        }
+
+        // Andaime Pedagógico (RF06, RF07, RF08, RN05, RN06)
+        async function handleHelp() {
+            clearSilenceTimer();
+            interventionMenu.style.display = 'none';
+            setStatus("Gerando apoio pedagógico...", "Ajuda");
+            
+            let lastPietMessage = "";
+            for (let i = chatHistory.length - 1; i >= 0; i--) {
+                if (chatHistory[i].role === 'assistant') {
+                    lastPietMessage = chatHistory[i].content;
+                    break;
+                }
+            }
+            if (!lastPietMessage) lastPietMessage = "What would you like to talk about today?";
+
+            // Registra na memória que o aluno precisou de ajuda
+            fetch('/api/memory/event', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    session_id: sessionId, 
+                    event_type: 'help_requested', 
+                    content: lastPietMessage 
+                })
+            }).catch(err => console.error('Erro ao salvar memória:', err));
+
+            addMessage('Sistema', 'Buscando opções de respostas contextuais...', 'sys');
+            
+            try {
+                const response = await fetch('/api/help', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ last_piet_message: lastPietMessage })
+                });
+                const data = await response.json();
+                
+                chatBox.lastChild.remove(); // Remove mensagem temporária
+                
+                if (data.suggestions && data.suggestions.length > 0) {
+                    renderHelpSuggestions(data.suggestions);
+                    setStatus("Escolha uma sugestão ou ouça a pronúncia", "Sugestões");
+                } else {
+                    addMessage('Sistema', 'Não consegui gerar sugestões agora.', 'sys');
+                    startSilenceTimer();
+                }
+            } catch (err) {
+                chatBox.lastChild.remove();
+                addMessage('Sistema', 'Erro ao buscar ajuda pedagógica.', 'sys');
+                startSilenceTimer();
+            }
+        }
+
+        function renderHelpSuggestions(suggestions) {
+            const helpDiv = document.createElement('div');
+            helpDiv.className = 'help-container';
+            
+            let html = `
+                <div class="help-header">
+                    <span>Opções de resposta sugeridas (escolha uma ou pratique o áudio):</span>
+                </div>
+            `;
+            
+            suggestions.forEach((sug) => {
+                const safeEn = sanitizeNoEmojis(sug.en).replace(/'/g, "\\'");
+                const safePt = sanitizeNoEmojis(sug.pt);
+                html += `
+                    <div class="suggestion-box">
+                        <div class="phrase-en">${safeEn}</div>
+                        <div class="phrase-pt">${safePt}</div>
+                        <div class="suggestion-actions">
+                            <button class="listen-btn" onclick="playAudio('${safeEn}')">Ouvir Pronúncia</button>
+                            <button class="choose-btn" onclick="chooseSuggestion('${safeEn}')">Usar Esta Resposta</button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            helpDiv.innerHTML = html;
+            chatBox.appendChild(helpDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        async function playAudio(text) {
+            setStatus("Reproduzindo pronúncia...", "Áudio");
+            try {
+                if (currentAudio) {
+                    currentAudio.pause();
+                }
+                const response = await fetch('/api/tts', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: sanitizeNoEmojis(text) })
+                });
+                const audioBlob = await response.blob();
+                const audioUrl = URL.createObjectURL(audioBlob);
+                currentAudio = new Audio(audioUrl);
+                currentAudio.onended = () => {
+                    setStatus("Pronto para continuar", "Ouvindo");
+                };
+                currentAudio.play();
+            } catch (error) {
+                console.error('Erro ao tocar áudio:', error);
+                setStatus("Falha ao tocar áudio", "Áudio");
+            }
+        }
+
+        function chooseSuggestion(text) {
+            const cleanText = sanitizeNoEmojis(text);
+            // Registra escolha do aluno na memória pedagógica
+            fetch('/api/memory/event', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    session_id: sessionId, 
+                    event_type: 'help_chosen', 
+                    content: cleanText 
+                })
+            }).catch(err => console.error('Erro ao salvar memória:', err));
+
+            // Remove caixas de ajuda
+            const helpContainers = document.querySelectorAll('.help-container');
+            helpContainers.forEach(el => el.remove());
+            
+            sendMessage(cleanText);
+        }
+
+        // Fala do PIET via Text-to-Speech nativo Piper TTS (somente em inglês, sem tradução falada)
+        async function speakPiet(text) {
+            clearSilenceTimer(); 
+            setStatus("Professor falando...", "PIET");
+            const cleanText = sanitizeNoEmojis(text);
+            try {
+                if (currentAudio) {
+                    currentAudio.pause();
+                }
+                const response = await fetch('/api/tts', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: cleanText })
+                });
+                const audioBlob = await response.blob();
+                const audioUrl = URL.createObjectURL(audioBlob);
+                currentAudio = new Audio(audioUrl);
+                
+                // RN03: O cronômetro de inatividade só começa a contar APÓS a IA concluir a reprodução do áudio
+                currentAudio.onended = () => {
+                    startSilenceTimer();
+                };
+                currentAudio.play();
+            } catch (error) {
+                console.error('Erro ao gerar áudio do PIET:', error);
+                startSilenceTimer(); 
+            }
+        }
+
+        // Envio de mensagem
+        async function sendMessage(text) {
+            clearSilenceTimer(); 
+            const cleanText = sanitizeNoEmojis(text);
+            if (!cleanText) return;
+
+            addMessage('Você', cleanText, 'user');
+            chatHistory.push({ role: 'user', content: cleanText });
+            setStatus("PIET pensando...", "Processando");
+
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        message: cleanText,
+                        history: chatHistory,
+                        session_id: sessionId 
+                    })
+                });
+                const data = await response.json();
+                
+                const cleanResponse = sanitizeNoEmojis((data.piet_response || "").replace(/\n/g, ' ').trim());
+                const cleanTranslation = sanitizeNoEmojis((data.translation || "").replace(/\n/g, ' ').trim());
+                
+                // Exibe a resposta do PIET acompanhada da tradução de suporte
+                addMessage('PIET', cleanResponse, 'piet', cleanTranslation);
+                chatHistory.push({ role: 'assistant', content: cleanResponse });
+                
+                // Sintetiza em áudio exclusivamente a fala em inglês
+                speakPiet(cleanResponse);
+                
+            } catch (error) {
+                addMessage('Sistema', 'Erro de conexão com o PIET.', 'sys');
+                startSilenceTimer();
+            }
+        }
+
+        function sendMessageFromInput() {
+            const message = userInput.value.trim();
+            if (message) {
+                sendMessage(message);
+                userInput.value = '';
+            }
+        }
+
+        // Captura de Voz via Microfone com STT Whisper local (RF09, RNF01, RNF02)
+        async function toggleMic() {
+            clearSilenceTimer(); 
+            
+            if (mediaRecorder && mediaRecorder.state === 'recording') {
+                mediaRecorder.stop();
+                micBtn.textContent = 'Falar';
+                micBtn.classList.remove('recording');
+                setStatus("Finalizando gravação...", "Microfone");
+                return;
+            }
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+
+                mediaRecorder.ondataavailable = event => {
+                    audioChunks.push(event.data);
+                };
+
+                mediaRecorder.onstop = async () => {
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                    stream.getTracks().forEach(track => track.stop());
+                    
+                    addMessage('Sistema', 'Transcrevendo sua fala (Whisper)...', 'sys');
+                    setStatus("Transcrevendo áudio...", "Whisper STT");
+                    
+                    const formData = new FormData();
+                    formData.append('file', audioBlob, 'audio.webm');
+
+                    try {
+                        const sttResponse = await fetch('/api/stt', {
+                            method: 'POST',
+                            body: formData
+                        });
+                        const sttData = await sttResponse.json();
+                        
+                        chatBox.lastChild.remove();
+                        
+                        if (sttData.text && sttData.text.trim()) {
+                            sendMessage(sttData.text.trim());
+                        } else {
+                            addMessage('Sistema', 'Não identifiquei fala clara no áudio gravado.', 'sys');
+                            startSilenceTimer();
+                        }
+                    } catch (err) {
+                        chatBox.lastChild.remove();
+                        addMessage('Sistema', 'Erro na transcrição de áudio.', 'sys');
+                        startSilenceTimer();
+                    }
+                };
+
+                mediaRecorder.start();
+                micBtn.textContent = 'Parar';
+                micBtn.classList.add('recording');
+                setStatus("Gravando sua fala... Fale em inglês", "Gravando");
+
+            } catch (err) {
+                addMessage('Sistema', 'Acesso ao microfone negado ou não suportado.', 'sys');
+                startSilenceTimer();
+            }
+        }
+
+        // Modal de Memória Pedagógica
+        async function openMemoryModal() {
+            const modal = document.getElementById('memory-modal');
+            modal.style.display = 'flex';
+            
+            try {
+                const [autonomyRes, summaryRes] = await Promise.all([
+                    fetch(`/api/memory/autonomy/${sessionId}`).then(r => r.json()),
+                    fetch(`/api/memory/summary/${sessionId}`).then(r => r.json())
+                ]);
+                
+                document.getElementById('modal-autonomy-level').textContent = autonomyRes.autonomy_level || "Iniciante";
+                document.getElementById('modal-autonomy-score').textContent = (autonomyRes.autonomy_score !== undefined ? autonomyRes.autonomy_score + "/100" : "-");
+                document.getElementById('modal-total-events').textContent = autonomyRes.total_events || 0;
+                document.getElementById('modal-help-count').textContent = autonomyRes.help_requests || 0;
+                document.getElementById('modal-summary-content').textContent = summaryRes.summary || "Nenhum histórico pedagógico registrado.";
+            } catch (e) {
+                document.getElementById('modal-summary-content').textContent = "Erro ao carregar dados da memória pedagógica.";
+            }
+        }
+
+        function closeMemoryModal() {
+            document.getElementById('memory-modal').style.display = 'none';
+        }
+
+        // Event Listeners
+        userInput.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') sendMessageFromInput();
+        });
+        
+        userInput.addEventListener('focus', clearSilenceTimer);
+        
+        // Abertura Dinâmica do PIET (RF01, RN01, UC01)
+        const greetingEnglish = 'Hello! What would you like to talk about today?';
+        const greetingPortuguese = 'Olá! Sobre o que você gostaria de falar hoje?';
+        addMessage('PIET', greetingEnglish, 'piet', greetingPortuguese);
+        speakPiet(greetingEnglish);
+    </script>
+</body>
+</html>
