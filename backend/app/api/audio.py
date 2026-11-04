@@ -1,8 +1,12 @@
-from fastapi import APIRouter, File, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+import logging
 from pathlib import Path
 
+from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse
+
 from app.services import audio_service
+
+logger = logging.getLogger("piet.audio_api")
 
 router = APIRouter()
 
@@ -16,8 +20,15 @@ async def text_to_speech(payload: dict):
 
     try:
         audio_path = await audio_service.synthesize_speech(text)
+    except FileNotFoundError as error:
+        # Piper ausente/caminho inválido -> serviço indisponível (não erro do aluno)
+        raise HTTPException(
+            status_code=503,
+            detail="TTS indisponível: verifique a instalação do Piper.",
+        ) from error
     except Exception as error:
-        raise HTTPException(status_code=500, detail=f"Erro no TTS: {error}")
+        logger.error("[PIET] Erro no TTS: %s", error)
+        raise HTTPException(status_code=500, detail="Erro no TTS.")
 
     return FileResponse(
         path=audio_path,
@@ -37,6 +48,7 @@ async def speech_to_text(file: UploadFile = File(...)):
             suffix=suffix,
         )
     except Exception as error:
-        raise HTTPException(status_code=500, detail=f"Erro no STT: {error}")
+        logger.error("[PIET] Erro no STT: %s", error)
+        raise HTTPException(status_code=500, detail="Erro no STT.")
 
     return {"text": text}
