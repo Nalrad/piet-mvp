@@ -641,7 +641,7 @@
                 <span>Seu professor está aguardando você. O que deseja fazer?</span>
             </div>
             <div class="intervention-buttons">
-                <button class="thinking-btn" onclick="handleThinking()">1. Estou pensando (+10s)</button>
+                <button class="thinking-btn" id="thinking-btn" onclick="handleThinking()">1. Estou pensando</button>
                 <button class="help-btn" onclick="handleHelp()">2. Preciso de ajuda</button>
             </div>
         </div>
@@ -707,6 +707,15 @@
         let silenceTimer;
         let currentAudio = null;
 
+        // RN03/RN04 calibrados (nov/2026): silencio 10s, "Estou pensando" 15s.
+        // Valores vindos de /api/config (fonte unica de verdade no backend);
+        // os padroes abaixo apenas cobrem a primeira carga, antes da resposta.
+        let timingConfig = { silence_timeout_ms: 10000, thinking_extension_ms: 15000 };
+        fetch('/api/config')
+            .then(r => r.json())
+            .then(cfg => { if (cfg && cfg.silence_timeout_ms && cfg.thinking_extension_ms) timingConfig = cfg; })
+            .catch(() => {});
+
         // Sanitizador rigoroso para garantir ZERO emojis nos diálogos
         function sanitizeNoEmojis(text) {
             if (!text) return "";
@@ -761,7 +770,7 @@
             interventionMenu.style.display = 'none';
         }
 
-        // RN03: Janela de Inatividade (Gatilho exato de 5 Segundos após conclusão do áudio da IA)
+        // RN03: Janela de Inatividade (calibrada para 10 segundos após conclusão do áudio da IA)
         function startSilenceTimer() {
             clearSilenceTimer();
             setStatus("Aguardando sua resposta...", "Ouvindo");
@@ -775,17 +784,18 @@
                     body: JSON.stringify({ 
                         session_id: sessionId, 
                         event_type: 'silence_detected', 
-                        content: '5s inatividade do aluno' 
+                        content: (timingConfig.silence_timeout_ms / 1000) + 's inatividade do aluno' 
                     })
                 }).catch(() => {});
-            }, 5000);
+            }, timingConfig.silence_timeout_ms);
         }
 
-        // RN04: Limite da Extensão de Tempo (10 segundos). Se expirar, aciona automaticamente o menu de ajuda.
+        // RN04: Limite da Extensão de Tempo (calibrado para 15 segundos). Se expirar, aciona o menu de ajuda.
         function handleThinking() {
             clearSilenceTimer();
-            addMessage('Sistema', 'Tome seu tempo. O PIET aguardará pacientemente mais 10 segundos.', 'sys');
-            setStatus("Aluno pensando (+10s)", "Pensando");
+            const extraSeconds = timingConfig.thinking_extension_ms / 1000;
+            addMessage('Sistema', 'Tome seu tempo. O PIET aguardará pacientemente mais ' + extraSeconds + ' segundos.', 'sys');
+            setStatus("Aluno pensando (+" + extraSeconds + "s)", "Pensando");
             
             fetch('/api/memory/event', {
                 method: 'POST',
@@ -793,15 +803,15 @@
                 body: JSON.stringify({ 
                     session_id: sessionId, 
                     event_type: 'silence_thinking', 
-                    content: 'Aluno pediu 10s para formular pensamento' 
+                    content: 'Aluno pediu ' + extraSeconds + 's para formular pensamento' 
                 })
             }).catch(() => {});
 
             silenceTimer = setTimeout(() => {
-                // RN04 / UC03: Ao estourar a extensão de 10s, aciona automaticamente o suporte pedagógico
+                // RN04 / UC03: Ao estourar a extensão de tempo, aciona automaticamente o suporte pedagógico
                 addMessage('Sistema', 'Tempo de extensão concluído. Acionando sugestões de apoio do professor...', 'sys');
                 handleHelp();
-            }, 10000);
+            }, timingConfig.thinking_extension_ms);
         }
 
         // Andaime Pedagógico (RF06, RF07, RF08, RN05, RN06)
@@ -1100,6 +1110,14 @@
         });
         
         userInput.addEventListener('focus', clearSilenceTimer);
+
+        // Sincroniza o rotulo do botao de reflexao com o tempo real configurado
+        function refreshThinkingLabel() {
+            document.getElementById('thinking-btn').textContent =
+                '1. Estou pensando (+' + (timingConfig.thinking_extension_ms / 1000) + 's)';
+        }
+        refreshThinkingLabel();
+        setTimeout(refreshThinkingLabel, 600); // apos /api/config responder
         
         // Abertura Dinâmica do PIET (RF01, RN01, UC01)
         const greetingEnglish = 'Hello! What would you like to talk about today?';

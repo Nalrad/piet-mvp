@@ -151,13 +151,29 @@ def test_uc03_silence_and_thinking_events_feed_intervention():
 
 
 def test_uc03_timing_rules_are_configurable_via_settings():
-    """RN03/RN04: os valores 5s e 10s usados pelo frontend devem casar com o config."""
+    """RN03/RN04 calibrados (10s/15s): o frontend consome /api/config dinamicamente."""
     from app.config import settings
 
+    assert settings.silence_timeout_seconds == 10
+    assert settings.thinking_extension_seconds == 15
+
     html = STATIC_INDEX.read_text(encoding="utf-8")
-    # Frontend agenda o menu de intervenção com o mesmo timeout do backend
-    assert "}, 5000);" in html and settings.silence_timeout_seconds == 5
-    assert "}, 10000);" in html and settings.thinking_extension_seconds == 10
+    # Sem timeouts hardcoded: timers usam as variáveis vindas de /api/config
+    assert "}, timingConfig.silence_timeout_ms);" in html
+    assert "}, timingConfig.thinking_extension_ms);" in html
+    assert "}, 5000);" not in html and "}, 10000);" not in html
+    # Defaults de boot batem com o config do backend
+    assert f"silence_timeout_ms: {settings.silence_timeout_seconds * 1000}" in html
+    assert f"thinking_extension_ms: {settings.thinking_extension_seconds * 1000}" in html
+
+
+def test_uc03_api_config_exposes_calibrated_timings():
+    """GET /api/config devolve 10000ms/15000ms e as temperaturas calibradas."""
+    cfg = client.get("/api/config").json()
+    assert cfg["silence_timeout_ms"] == 10000
+    assert cfg["thinking_extension_ms"] == 15000
+    assert cfg["chat_temperature"] > 0.5
+    assert cfg["help_temperature"] <= 0.5
 
 
 # =========================================================================

@@ -1,7 +1,7 @@
 import logging
 from pathlib import Path
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger("piet")
@@ -37,10 +37,18 @@ class Settings(BaseSettings):
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "gemma2:2b"
 
-    # Configurações de timing (baseado nas regras de negócio do Blueprint)
+    # Configurações de timing (regras de negócio do Blueprint, calibradas em
+    # nov/2026 após observação real de uso: alunos precisavam de mais tempo).
+    # RN03 (ciclo de silêncio): 5s -> 10s | RN04 ("Estou pensando"): 10s -> 15s
     # Fonte única de verdade: o frontend obtém estes valores via GET /api/config
-    silence_timeout_seconds: int = 5
-    thinking_extension_seconds: int = 10
+    silence_timeout_seconds: int = 10
+    thinking_extension_seconds: int = 15
+
+    # Calibração de temperatura dos agentes de IA (nov/2026): chat acima de 0.5
+    # para variar vocabulário/estrutura e evitar repetição de frases; andaime
+    # pedagógico permanece baixo (0.3), pois precisa de saída JSON estável.
+    chat_temperature: float = Field(default=0.7, ge=0.0, le=2.0)
+    help_temperature: float = Field(default=0.3, ge=0.0, le=2.0)
 
     # Configurações de áudio
     tts_enabled: bool = False
@@ -65,6 +73,21 @@ class Settings(BaseSettings):
         if v.lower() not in allowed:
             raise ValueError(f"chat_provider deve ser um de {sorted(allowed)}")
         return v.lower()
+
+    @field_validator("chat_temperature")
+    @classmethod
+    def _validate_chat_temperature(cls, v: float) -> float:
+        """Calibração (nov/2026): o chat exige temperatura ACIMA de 0.5.
+
+        Abaixo disso o modelo fica determinístico demais e repete as mesmas
+        frases/perguntas ao aluno — exatamente o que a Regra 6 do prompt proíbe.
+        """
+        if v <= 0.5:
+            raise ValueError(
+                "chat_temperature deve ser MAIOR que 0.5 para evitar repetição "
+                "de frases do PIET."
+            )
+        return v
 
 
 settings = Settings()

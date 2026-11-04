@@ -23,11 +23,11 @@ async def test_rn01_rf01_free_topic_opening():
 
 def test_rn03_rn04_timing_settings():
     """Valida as configurações de silêncio e extensão de tempo (RN03 e RN04)."""
-    # RN03: Gatilho de silêncio de 5 segundos
-    assert settings.silence_timeout_seconds == 5, "RN03 exige janela de 5 segundos para silêncio"
+    # RN03 (calibrada nov/2026): Gatilho de silêncio de 10 segundos
+    assert settings.silence_timeout_seconds == 10, "RN03 exige janela de 10 segundos para silêncio"
     
-    # RN04: Extensão de tempo de 10 segundos
-    assert settings.thinking_extension_seconds == 10, "RN04 exige extensão fixa de 10 segundos para reflexão"
+    # RN04 (calibrada nov/2026): Extensão de tempo de 15 segundos
+    assert settings.thinking_extension_seconds == 15, "RN04 exige extensão de 15 segundos para reflexão"
 
 @pytest.mark.asyncio
 async def test_rn05_rn06_scaffolding_composition():

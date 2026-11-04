@@ -5,6 +5,7 @@ Todos os testes usam mock do Groq (httpx.AsyncClient), portanto NÃO dependem
 de rede, chave de API ou LLM real — são determinísticos e rápidos.
 O script de produção NÃO foi alterado; apenas seu comportamento é exercitado.
 """
+import asyncio
 import json
 
 import pytest
@@ -205,6 +206,121 @@ async def test_payload_request_shape(monkeypatch):
     body = kwargs["json"]
     assert kwargs["url"].endswith("/chat/completions")
     assert body["model"]
-    assert body["temperature"] == 0.7
+    from app.config import settings
+    assert body["temperature"] == settings.chat_temperature
+    assert body["temperature"] > 0.5, "Calibração: chat exige temperatura acima de 0.5"
     assert body["max_tokens"] == 150
+    assert body["presence_penalty"] >= 0.5 and body["frequency_penalty"] >= 0.5
     assert "Authorization" in kwargs["headers"]
+
+
+# ---------------------------------------------------------------------------
+# Punição por repetição de frases (calibração nov/2026)
+# ---------------------------------------------------------------------------
+def test_detect_repetition_exact_match_ignoring_punctuation_case():
+    from app.services.chat_service import detect_repetition
+
+    prev = ["What is your favorite food?"]
+    assert detect_repetition("what is your favorite food!", prev) is True
+    assert detect_repetition("Do you like pizza?", prev) is False
+
+
+def test_detect_repetition_high_lexical_overlap():
+    from app.services.chat_service import detect_repetition
+
+    prev = ["I like music a lot, what do you like?"]
+    # Mesma estrutura/palavras com leve variação -> Jaccard alto
+    assert detect_repetition("I like music a lot, what do you like too?", prev) is True
+
+
+async def test_banned_phrases_injected_into_system_prompt(monkeypatch):
+    """As últimas falas do PIET viram 'BANNED PHRASES' no system prompt."""
+    install_groq_mock(monkeypatch, raw_content="Great! What about movies? [PT: Ótimo! E filmes?]")
+    history = [
+        {"role": "user", "content": "i like music"},
+        {"role": "assistant", "content": "Nice! What kind of music do you like?"},
+    ]
+    await get_piet_chat_payload("pop!", history, "sban")
+    sys_msg = _FakeAsyncClient.last_kwargs["json"]["messages"][0]["content"]
+    assert "BANNED PHRASES" in sys_msg
+    assert "What kind of music do you like?" in sys_msg
+
+
+async def test_repetition_triggers_regeneration_with_higher_temperature(monkeypatch):
+    """1ª resposta repete turno anterior -> sistema regenera com temp maior e
+    reforço 'REPETITION PENALTY'; a 2ª resposta (nova) é a entregue ao aluno."""
+    calls = []
+
+    class _Resp:
+        def __init__(self, payload):
+            self._p = payload; self.status_code = 200
+        def raise_for_status(self): pass
+        def json(self): return self._p
+
+    class _Client:
+        def __init__(self, *a, **k): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): return False
+        async def post(self, url, **kwargs):
+            body = kwargs["json"]
+            calls.append(body)
+            turn = len(calls)
+            content = ("Nice! What kind of music do you like? [PT: Legal! Que tipo de música você gosta?]"
+                       if turn == 1 else
+                       "Pop is awesome! Who is your favorite singer? [PT: Pop é incrível! Quem é seu cantor favorito?]"])
+            return _Resp({"choices": [{"message": {"content": content}}]})
+
+    monkeypatch.setattr(chat_service.httpx, "AsyncClient", _Client)
+    history = [
+        {"role": "user", "content": "i like pop"},
+        {"role": "assistant", "content": "Nice! What kind of music do you like?"},
+    ]
+    out = await get_piet_chat_payload("yes", history, "srep")
+
+    assert len(calls) == 2, "deve ter punido e regenerado exatamente 1 vez"
+    # Regeneração usa temperatura MAIOR que a base, ainda acima de 0.5
+    base_t = calls[0]["temperature"]; punished_t = calls[1]["temperature"]
+    assert punished_t > base_t > 0.5
+    # Reforço explícito da punição no system prompt da regeneração
+    assert "REPETITION PENALTY" in calls[1]["messages"][0]["content"]
+    # Resposta final entregue ao aluno não repete o turno anterior
+    assert out["piet_response"] == "Pop is awesome! Who is your favorite singer?"
+
+
+async def test_persistent_repetition_falls_back_to_neutral_variation(monkeypatch):
+    """Se mesmo após as regenerações o modelo insistir na repetição, o PIET
+    troca por uma variação neutra — o aluno nunca recebe frase repetida."""
+    class _Resp:
+        status_code = 200
+        def raise_for_status(self): pass
+        def json(self):
+            return {"choices": [{"message": {"content":
+                "Nice! What kind of music do you like? [PT: Legal! Que tipo de música você gosta?]"}}]}
+
+    class _Client:
+        count = 0
+        def __init__(self, *a, **k): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): return False
+        async def post(self, url, **kwargs):
+            _Client.count += 1
+            return _Resp()
+
+    monkeypatch.setattr(chat_service.httpx, "AsyncClient", _Client)
+    history = [
+        {"role": "user", "content": "music"},
+        {"role": "assistant", "content": "Nice! What kind of music do you like?"},
+    ]
+    out = await get_piet_chat_payload("hm", history, "srep2")
+    assert _Client.count == 3  # tentativa inicial + 2 regenerações punidas
+    assert out["piet_response"] == "Interesting! Tell me a little more about that."
+
+
+def test_chat_temperature_must_stay_above_half():
+    """Calibração: qualquer configuração <= 0.5 para o chat é rejeitada."""
+    import pytest as _pt
+    from app.config import Settings
+
+    with _pt.raises(Exception):
+        Settings(chat_temperature=0.4)
+    assert Settings(chat_temperature=0.7).chat_temperature == 0.7

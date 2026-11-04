@@ -98,12 +98,15 @@ async def health():
 async def client_config():
     """P2-6: fonte única de verdade dos tempos pedagógicos (RN03/RN04).
 
-    O frontend lê estes valores em vez de manter 5000/10000 ms hardcoded,
-    permitindo ajustar os timeouts apenas via .env.
+    Calibração nov/2026: ciclo de silêncio = 10s; extensão "Estou pensando" = 15s.
+    O frontend lê estes valores em vez de manter timeouts hardcoded, permitindo
+    ajustá-los apenas via .env (SILENCE_TIMEOUT_SECONDS / THINKING_EXTENSION_SECONDS).
     """
     return {
         "silence_timeout_ms": settings.silence_timeout_seconds * 1000,
         "thinking_extension_ms": settings.thinking_extension_seconds * 1000,
+        "chat_temperature": settings.chat_temperature,
+        "help_temperature": settings.help_temperature,
         "tts_enabled": settings.tts_enabled,
         "stt_enabled": settings.stt_enabled,
         "chat_provider": settings.chat_provider,

@@ -48,7 +48,11 @@ async def get_help_suggestions(last_piet_message: str) -> list:
                     "stream": False,
                     "format": "json",
                     "options": {
-                        "temperature": 0.3,
+                        # Andaime pedagógico: temperatura BAIXA e configurável
+                        # (help_temperature). O objetivo aqui é estabilidade do
+                        # JSON e sugestões previsíveis, não criatividade; por
+                        # isso a calibração >0.5 se aplica apenas ao chat.
+                        "temperature": settings.help_temperature,
                         "num_predict": 140,
                         "num_ctx": 2048
                     }
