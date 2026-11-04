@@ -19,7 +19,14 @@ client = TestClient(app)
 def test_health_contract():
     r = client.get("/api/health")
     assert r.status_code == 200
-    assert r.json() == {"status": "ok", "service": "PIET MVP", "environment": "local"}
+    body = r.json()
+    # Contrato: status/servico/ambiente + provedor ativo em uso.
+    # chat_provider foi adicionado quando o PIET migrou do Ollama 100% local
+    # para provedores em nuvem (Ollama segue como fallback).
+    assert body["status"] == "ok"
+    assert body["service"] == "PIET MVP"
+    assert body["environment"] == "local"
+    assert body["chat_provider"] in {"groq", "ollama"}
 
 
 def test_ollama_health_offline_is_graceful(monkeypatch):

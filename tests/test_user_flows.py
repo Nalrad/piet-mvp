@@ -257,8 +257,15 @@ def test_uc05_sanitizer_blocks_emojis_in_rendering(index_html):
 
 
 def test_uc05_help_buttons_expose_three_actions(index_html):
-    """Menu de intervenção oferece pensar (+10s) e ajuda, conforme RF04."""
+    """Menu de intervenção oferece pensar (+15s) e ajuda, conforme RF04.
+
+    Calibração nov/2026: ciclo de silêncio = 10s; extensão "Estou pensando"
+    = 15s. O rótulo do botão é dinâmico (lido de /api/config), por isso o
+    HTML traz apenas o valor default +15s — a coerência backend/frontend é
+    coberta em test_uc03_* acima.
+    """
     assert "handleThinking()" in index_html
     assert "handleHelp()" in index_html
-    assert "Estou pensando (+10s)" in index_html
+    assert "Estou pensando (+" in index_html  # rotulo dinamico via JS
+    assert "thinking_extension_ms: 15000" in index_html
     assert "Preciso de ajuda" in index_html

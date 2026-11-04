@@ -143,8 +143,13 @@ async def test_payload_fallback_when_model_returns_empty(monkeypatch):
 async def test_payload_error_is_graceful(monkeypatch):
     install_groq_mock(monkeypatch, error=True)
     result = await get_piet_chat_payload("hello", [], "s3")
-    assert result["piet_response"].startswith("Error connecting to PIET Cloud:")
-    assert result["translation"] == ""
+    # P1 (melhoria aplicada): o erro tecnico do provedor NUNCA e exposto ao
+    # aluno; a resposta degrada para uma mensagem pedagogica amigavel.
+    msg = result["piet_response"]
+    assert "Error connecting" not in msg
+    assert "trouble connecting" in msg
+    # A traducao do fallback amigavel tambem e devolta ao aluno (PT)
+    assert "dificuldade de conexão" in result["translation"]
 
 
 async def test_payload_dedupes_current_message_in_history(monkeypatch):
@@ -267,7 +272,7 @@ async def test_repetition_triggers_regeneration_with_higher_temperature(monkeypa
             turn = len(calls)
             content = ("Nice! What kind of music do you like? [PT: Legal! Que tipo de música você gosta?]"
                        if turn == 1 else
-                       "Pop is awesome! Who is your favorite singer? [PT: Pop é incrível! Quem é seu cantor favorito?]"])
+                       "Pop is awesome! Who is your favorite singer? [PT: Pop é incrível! Quem é seu cantor favorito?]")
             return _Resp({"choices": [{"message": {"content": content}}]})
 
     monkeypatch.setattr(chat_service.httpx, "AsyncClient", _Client)
