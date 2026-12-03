@@ -1,6 +1,11 @@
-import httpx
 import json
+import logging
+
+import httpx
+
 from app.config import settings
+
+logger = logging.getLogger("piet.help")
 
 HELP_PROMPT_TEMPLATE = """The student is stuck and needs help answering your last message.
 Your last message to the student was: "{last_message}"
@@ -43,7 +48,11 @@ async def get_help_suggestions(last_piet_message: str) -> list:
                     "stream": False,
                     "format": "json",
                     "options": {
-                        "temperature": 0.3,
+                        # Andaime pedagógico: temperatura BAIXA e configurável
+                        # (help_temperature). O objetivo aqui é estabilidade do
+                        # JSON e sugestões previsíveis, não criatividade; por
+                        # isso a calibração >0.5 se aplica apenas ao chat.
+                        "temperature": settings.help_temperature,
                         "num_predict": 140,
                         "num_ctx": 2048
                     }
@@ -91,5 +100,5 @@ async def get_help_suggestions(last_piet_message: str) -> list:
             raise ValueError("Could not extract at least 3 valid suggestions")
                 
     except Exception as e:
-        print(f"[AVISO] Falha ao gerar sugestões de ajuda. Erro: {e}")
+        logger.warning("[PIET] Falha ao gerar sugestões de ajuda (Ollama local). Usando fallback. Erro: %s", e)
         return fallback_pool

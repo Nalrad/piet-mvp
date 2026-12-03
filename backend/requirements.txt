@@ -1,7 +1,12 @@
-fastapi
-uvicorn[standard]
-httpx
-python-multipart
-pydantic-settings
-aiofiles
-sqlalchemy
+# PIET MVP — dependências de produção (versões fixadas para build reprodutível)
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+httpx==0.28.1
+python-multipart==0.0.20
+pydantic==2.10.6
+pydantic-settings==2.7.1
+aiofiles==24.1.0
+sqlalchemy==2.0.36
+# Áudio (instalados manualmente no ambiente original; agora declarados):
+piper-tts==1.2.0
+faster-whisper==1.1.0

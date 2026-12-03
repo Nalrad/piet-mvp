@@ -22,3 +22,6 @@ __pycache__/
 # Dados gerados em runtime (áudio e banco de dados)
 backend/storage/audio/*.wav
 backend/storage/*.db
+
+# Pytest
+.pytest_cache/

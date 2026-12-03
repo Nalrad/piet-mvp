@@ -1,7 +1,15 @@
+import logging
 import os
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy import create_engine, Column, Integer, String, Text, DateTime
 from sqlalchemy.orm import declarative_base, sessionmaker
+
+logger = logging.getLogger("piet.memory")
+
+
+def _utcnow() -> datetime:
+    """Agora em UTC com fuso (substitui datetime.utcnow, deprecated)."""
+    return datetime.now(timezone.utc)
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DB_PATH = os.path.join(BASE_DIR, "storage", "piet.db")
@@ -17,11 +25,15 @@ class PedagogicalMemory(Base):
     session_id = Column(String, index=True)
     event_type = Column(String, index=True)
     content = Column(Text)
-    timestamp = Column(DateTime, default=datetime.utcnow)
+    timestamp = Column(DateTime, default=_utcnow)
 
 def init_db():
+    """Cria as tabelas do banco pedagógico.
+
+    Chamado pelo lifespan do FastAPI (app.main), não mais em import do módulo.
+    """
     Base.metadata.create_all(bind=engine)
-    print(f"[OK] Banco de dados inicializado em: {DB_PATH}")
+    logger.info("[OK] Banco de dados inicializado em: %s", DB_PATH)
 
 def save_event(session_id: str, event_type: str, content: str):
     db = SessionLocal()
@@ -37,7 +49,7 @@ def save_event(session_id: str, event_type: str, content: str):
         return new_event
     except Exception as e:
         db.rollback()
-        print(f"[ERRO] Ao salvar evento de memória: {e}")
+        logger.error("[ERRO] Ao salvar evento de memória: %s", e)
         return None
     finally:
         db.close()
@@ -116,7 +128,12 @@ def get_autonomy_stats(session_id: str) -> dict:
         ).all()
         
         help_count = sum(1 for e in events if e.event_type in ("help_requested", "help_chosen"))
-        silence_count = sum(1 for e in events if e.event_type in ("silence_thinking", "silence_timeout"))
+        # P1-1 (bug corrigido): o frontend registra o silêncio automático da RN03
+        # como "silence_detected"; ele contava 0 na métrica, inflando a autonomia.
+        silence_count = sum(
+            1 for e in events
+            if e.event_type in ("silence_thinking", "silence_timeout", "silence_detected")
+        )
         topic_count = sum(1 for e in events if e.event_type == "topic")
         total_interactions = len(events)
         
